@@ -38,6 +38,15 @@
         "modes": ["web"],
         "stacks": ["web", "node"]
       },
+      "agent-browser": {
+        "kind": "browser-cli",
+        "enabled": false,
+        "local": true,
+        "description": "Optional CLI-backed browser-agent verification; opt in locally with an explicit command.",
+        "modes": ["web"],
+        "stacks": ["web", "node"],
+        "artifactsDir": ".openteam/artifacts/verification/agent-browser"
+      },
       "desktop-command": {
         "kind": "desktop-command",
         "enabled": true,

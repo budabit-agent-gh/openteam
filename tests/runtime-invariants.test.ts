@@ -1576,10 +1576,77 @@ describe("runtime invariants", () => {
 
     expect(plan.selectedRunnerIds).toContain("repo-native")
     expect(plan.selectedRunnerIds).toContain("browser")
+    expect(plan.selectedRunnerIds).not.toContain("agent-browser")
     expect(plan.runners.find(runner => runner.id === "browser")?.kind).toBe("playwright-mcp")
     expect(plan.runners.find(runner => runner.id === "browser")?.configured).toBe(true)
     expect(saved.version).toBe(1)
     expect(saved.mode).toBe("web")
+  })
+
+  test("browser-cli agent-browser runner is opt-in and maps to browser evidence", async () => {
+    const runtimeRoot = await mkdtemp(path.join(tmpdir(), "openteam-runtime-"))
+    const checkout = await mkdtemp(path.join(tmpdir(), "openteam-checkout-"))
+    const app = makeApp(runtimeRoot)
+    app.config.verification = {
+      defaultRunners: {web: ["repo-native", "browser"]},
+      runners: {
+        "agent-browser": {
+          kind: "browser-cli",
+          enabled: true,
+          local: true,
+          modes: ["web"],
+          stacks: ["web"],
+          command: [
+            "sh",
+            "-c",
+            "test -d \"$OPENTEAM_AGENT_BROWSER_PROFILE_DIR\" && printf browser-cli > \"$OPENTEAM_AGENT_BROWSER_ARTIFACTS_DIR/session.txt\"",
+          ],
+          artifactsDir: ".openteam/artifacts/verification/agent-browser",
+        },
+      },
+    }
+
+    const plan = createVerificationPlan(app, "web", {stacks: ["web"]})
+    await writeVerificationPlan(checkout, plan)
+    await resetVerificationResults(checkout)
+    const originalLog = console.log
+    console.log = () => undefined
+    try {
+      await verifyCommand(app, "run", ["verify", "run", "agent-browser", "--checkout", checkout])
+    } finally {
+      console.log = originalLog
+    }
+    const results = await readVerificationResults(checkout)
+    const evidence = runEvidenceView(runRecord(app, {
+      state: "succeeded",
+      workerState: "succeeded",
+      doneContract: createDoneContract("builder", "web", "Verify browser-cli evidence"),
+      verification: {
+        plan,
+        results: [
+          ...results,
+          {
+            id: "repo-native",
+            kind: "command",
+            state: "succeeded",
+            evidenceType: "repo-native",
+            source: "worker",
+            logFile: ".openteam/artifacts/verification/repo-native.log",
+          },
+        ],
+      },
+    }))
+
+    expect(plan.selectedRunnerIds).toContain("agent-browser")
+    expect(plan.runners.find(runner => runner.id === "agent-browser")?.kind).toBe("browser-cli")
+    expect(results[0]?.state).toBe("succeeded")
+    expect(results[0]?.evidenceType).toBe("browser")
+    expect(results[0]?.artifacts).toContain(".openteam/artifacts/verification/agent-browser")
+    expect(results[0]?.logFile).toContain(path.join(".openteam", "artifacts", "verification", "agent-browser"))
+    expect(existsSync(path.join(checkout, ".openteam", "artifacts", "verification", "agent-browser", "profile"))).toBe(true)
+    expect(await readFile(path.join(checkout, ".openteam", "artifacts", "verification", "agent-browser", "session.txt"), "utf8")).toBe("browser-cli")
+    expect(evidence.groupSummary.browser).toBe(1)
+    expect(evidence.level).toBe("strong")
   })
 
   test("local verification command runner writes structured results and logs", async () => {

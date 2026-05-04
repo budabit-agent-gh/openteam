@@ -109,6 +109,7 @@ openteam also writes `.openteam/verification-plan.json` for each managed run.
 The plan records which local verification runners are selected and whether they are configured.
 Workers use `openteam verify list`, `openteam verify run <runner-id>`, `openteam verify browser ...`, `openteam verify artifact ...`, and `openteam verify record <runner-id> ...` during their own task loop.
 `openteam verify run` executes through the detected dev environment and writes logs under `.openteam/artifacts/verification/`.
+The disabled-by-default `agent-browser` runner is a `browser-cli` command path; when local config enables it, `openteam verify run agent-browser` records browser evidence and gives the CLI isolated artifacts/profile directories under `.openteam/artifacts/verification/agent-browser`.
 `openteam verify browser` records browser flow, URL, screenshot, console/network summary, and optional dev-health evidence after the worker uses Playwright MCP or another browser tool.
 `openteam verify artifact` records a structured artifact such as a screenshot, Nostr event JSON, desktop log, or mobile output.
 `openteam verify record` records other agentic evidence from browser, desktop GUI, live Nostr, repo, or native-device checks.

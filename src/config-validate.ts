@@ -341,7 +341,7 @@ const capabilityIssues = (app: AppCfg, options: ConfigValidationOptions) => {
 const verificationIssues = (app: AppCfg) => {
   const issues: ConfigValidationIssue[] = []
   const config = effectiveVerificationConfig(app)
-  const validKinds = new Set(["command", "playwright-mcp", "desktop-command", "android-adb", "ios-simulator"])
+  const validKinds = new Set(["command", "playwright-mcp", "browser-cli", "desktop-command", "android-adb", "ios-simulator"])
   const validModes = new Set(["code", "web"])
 
   if (config.autoRunAfterWorker !== undefined && typeof config.autoRunAfterWorker !== "boolean") {
@@ -373,6 +373,9 @@ const verificationIssues = (app: AppCfg) => {
     }
     if (runner.kind === "playwright-mcp" && runner.enabled && app.config.browser.mcp.command.length === 0) {
       issues.push(issue("warning", "verification-browser-runner-unavailable", `verification runner '${id}' is enabled but browser.mcp.command is not configured`))
+    }
+    if (runner.kind === "browser-cli" && runner.enabled && !runner.command?.length) {
+      issues.push(issue("warning", "verification-browser-cli-runner-unavailable", `verification runner '${id}' is enabled but has no command configured`))
     }
   }
 

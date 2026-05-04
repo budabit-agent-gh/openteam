@@ -37,6 +37,14 @@
       "desktop-command": {
         "enabled": true
       },
+      "agent-browser": {
+        "enabled": false,
+        "command": [
+          "sh",
+          "-c",
+          "agent-browser --profile \"$OPENTEAM_AGENT_BROWSER_PROFILE_DIR\" --artifacts \"$OPENTEAM_AGENT_BROWSER_ARTIFACTS_DIR\""
+        ]
+      },
       "android-adb": {
         "enabled": false
       },

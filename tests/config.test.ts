@@ -254,4 +254,45 @@ describe("config helpers", () => {
 
     expect(result.warnings.some(item => item.code === "verification-browser-runner-unavailable")).toBe(true)
   })
+
+  test("accepts configured browser-cli verification runners", () => {
+    const result = validateAppConfig(app({
+      verification: {
+        defaultRunners: {web: ["repo-native", "browser"]},
+        runners: {
+          "agent-browser": {
+            kind: "browser-cli",
+            enabled: true,
+            local: true,
+            modes: ["web"],
+            stacks: ["web"],
+            command: ["sh", "-c", "true"],
+            artifactsDir: ".openteam/artifacts/verification/agent-browser",
+          },
+        },
+      },
+    }))
+
+    expect(result.errors.some(item => item.code === "verification-runner-kind-invalid")).toBe(false)
+    expect(result.warnings.some(item => item.code === "verification-browser-cli-runner-unavailable")).toBe(false)
+  })
+
+  test("warns when enabled browser-cli verification has no command", () => {
+    const result = validateAppConfig(app({
+      verification: {
+        defaultRunners: {web: ["repo-native", "browser"]},
+        runners: {
+          "agent-browser": {
+            kind: "browser-cli",
+            enabled: true,
+            local: true,
+            modes: ["web"],
+            stacks: ["web"],
+          },
+        },
+      },
+    }))
+
+    expect(result.warnings.some(item => item.code === "verification-browser-cli-runner-unavailable")).toBe(true)
+  })
 })
